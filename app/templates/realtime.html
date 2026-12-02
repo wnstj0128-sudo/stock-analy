@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}실시간 모니터링{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">실시간 거래/모니터링</p>
+      <h1>관심 종목 위험 알림</h1>
+    </div>
+    <form class="inline-form" method="get" action="/realtime">
+      <label for="symbols">종목</label>
+      <input id="symbols" name="symbols" value="{{ symbols }}">
+      <button type="submit" title="새로고침">갱신</button>
+    </form>
+  </div>
+  <p class="muted">자동 갱신은 브라우저에서 60초 간격으로 수행됩니다. 주문 관련 UI는 환경 설정이 켜진 경우에도 모의 거래만 사용합니다.</p>
+</section>
+
+{% if data_unavailable %}
+<section class="panel empty-state">
+  <h2>실제 데이터를 불러올 수 없습니다.</h2>
+  <p>Toss API 연결 상태를 확인해주세요.</p>
+</section>
+{% else %}
+<section class="table-panel">
+  <table>
+    <thead>
+      <tr>
+        <th>종목</th><th>현재가</th><th>신호</th><th>추세 전환</th><th>과열</th><th>이탈</th><th>위험 알림</th><th>모의 거래</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+      {% set profile = profiles.get(item.symbol) %}
+      <tr>
+        <td>
+          <a href="/?symbol={{ item.symbol }}"><strong>{{ profile.name if profile else "종목명 조회 필요" }}</strong></a>
+          <small>{{ item.symbol }}{% if profile %} · {{ profile.market }}{% endif %}</small>
+        </td>
+        <td>{{ "{:,.0f}".format(item.quote.price) }}</td>
+        <td><span class="pill signal-{{ item.signal.final_signal }}">{{ item.signal.final_signal }}</span></td>
+        <td>{{ "{:.0%}".format(item.risk_scores.trend_reversal.probability) }}</td>
+        <td>{{ "{:.0%}".format(item.risk_scores.overheated.probability) }}</td>
+        <td>{{ "{:.0%}".format(item.risk_scores.breakdown.probability) }}</td>
+        <td>{{ item.signal.reasons[1] if item.signal.reasons|length > 1 else "특이 사항 없음" }}</td>
+        <td>
+          {% if settings.toss_enable_trading %}
+          <button class="small paper-order" data-symbol="{{ item.symbol }}" data-price="{{ item.quote.price }}" title="모의 거래">모의</button>
+          {% else %}
+          <button class="small" disabled title="기본 비활성화">비활성</button>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}

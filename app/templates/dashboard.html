@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}분석 대시보드{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">분석 대시보드</p>
+      <h1>{{ profile.name if profile else "실제 데이터 연결 필요" }}</h1>
+      {% if profile %}
+      <p class="muted">{{ profile.symbol }} · {{ profile.market }}{% if profile.sector %} · {{ profile.sector }}{% endif %}{% if profile.theme %} · {{ profile.theme }}{% endif %}</p>
+      {% endif %}
+    </div>
+    <form class="inline-form" method="get" action="/">
+      <label for="symbol">종목명 또는 코드</label>
+      <input id="symbol" name="symbol" value="{{ analysis.symbol if analysis else symbol }}" autocomplete="off" placeholder="예: 삼성전자, 005930, AAPL">
+      <button type="submit" title="조회">조회</button>
+    </form>
+  </div>
+  {% if data_unavailable %}
+  <div class="empty-state">
+    <h2>실제 데이터를 불러올 수 없습니다.</h2>
+    <p>Toss API 연결 상태를 확인해주세요.</p>
+    <p class="muted">샘플 종목과 임의 가격은 운영 화면에 표시하지 않습니다.</p>
+  </div>
+  {% else %}
+  <div class="metric-grid">
+    <article class="metric">
+      <span>현재가</span>
+      <strong>{{ "{:,.0f}".format(analysis.quote.price) }}</strong>
+      <small>{{ analysis.quote.change_rate }}% · {{ analysis.quote.source }}</small>
+    </article>
+    <article class="metric">
+      <span>최종 참고 신호</span>
+      <strong class="signal-{{ analysis.signal.final_signal }}">{{ analysis.signal.final_signal }}</strong>
+      <small>{{ analysis.signal.notice }}</small>
+    </article>
+    <article class="metric">
+      <span>관심 확률</span>
+      <strong>{{ "{:.0%}".format(analysis.signal.interest_probability) }}</strong>
+      <small>관망 {{ "{:.0%}".format(analysis.signal.watch_probability) }}</small>
+    </article>
+    <article class="metric">
+      <span>위험 확률</span>
+      <strong>{{ "{:.0%}".format(analysis.signal.risk_probability) }}</strong>
+      <small>무효화 {{ "{:,.0f}".format(analysis.signal.invalidation_price or 0) }}</small>
+    </article>
+  </div>
+  {% endif %}
+</section>
+
+{% if not data_unavailable %}
+<section class="layout-two">
+  <div class="panel">
+    <h2>조건 점수</h2>
+    <div class="score-list">
+      <div><span>눌림목</span><meter min="0" max="100" value="{{ analysis.pattern_scores.pullback.score }}"></meter><b>{{ analysis.pattern_scores.pullback.score }}</b></div>
+      <div><span>반등</span><meter min="0" max="100" value="{{ analysis.pattern_scores.rebound.score }}"></meter><b>{{ analysis.pattern_scores.rebound.score }}</b></div>
+      <div><span>바닥 확인</span><meter min="0" max="100" value="{{ analysis.pattern_scores.bottom.score }}"></meter><b>{{ analysis.pattern_scores.bottom.score }}</b></div>
+      <div><span>MA5 돌파</span><meter min="0" max="100" value="{{ analysis.pattern_scores.ma5_breakout.score }}"></meter><b>{{ analysis.pattern_scores.ma5_breakout.score }}</b></div>
+      <div><span>돌파 임박</span><meter min="0" max="100" value="{{ analysis.pattern_scores.ma5_prebreakout.score }}"></meter><b>{{ analysis.pattern_scores.ma5_prebreakout.score }}</b></div>
+      <div><span>박스 돌파</span><meter min="0" max="100" value="{{ analysis.pattern_scores.price_breakout.score }}"></meter><b>{{ analysis.pattern_scores.price_breakout.score }}</b></div>
+      <div><span>변동성 수축</span><meter min="0" max="100" value="{{ analysis.pattern_scores.volatility_squeeze.score }}"></meter><b>{{ analysis.pattern_scores.volatility_squeeze.score }}</b></div>
+      <div><span>모멘텀</span><meter min="0" max="100" value="{{ analysis.pattern_scores.momentum_trend.score }}"></meter><b>{{ analysis.pattern_scores.momentum_trend.score }}</b></div>
+      <div><span>거래량 축적</span><meter min="0" max="100" value="{{ analysis.pattern_scores.volume_accumulation.score }}"></meter><b>{{ analysis.pattern_scores.volume_accumulation.score }}</b></div>
+      <div><span>추세 전환</span><meter min="0" max="100" value="{{ analysis.risk_scores.trend_reversal.score }}"></meter><b>{{ analysis.risk_scores.trend_reversal.score }}</b></div>
+      <div><span>과열</span><meter min="0" max="100" value="{{ analysis.risk_scores.overheated.score }}"></meter><b>{{ analysis.risk_scores.overheated.score }}</b></div>
+      <div><span>이탈</span><meter min="0" max="100" value="{{ analysis.risk_scores.breakdown.score }}"></meter><b>{{ analysis.risk_scores.breakdown.score }}</b></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>판단 근거</h2>
+    <ul class="reason-list">
+      {% for reason in analysis.signal.reasons %}
+      <li>{{ reason }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+
+<section class="layout-two">
+  <div class="panel">
+    <h2>주요 지표</h2>
+    <table>
+      <tbody>
+        <tr><th>MA5</th><td>{{ "{:,.0f}".format(analysis.indicators.ma5 or 0) }}</td><th>MA20</th><td>{{ "{:,.0f}".format(analysis.indicators.ma20 or 0) }}</td></tr>
+        <tr><th>MA60</th><td>{{ "{:,.0f}".format(analysis.indicators.ma60 or 0) }}</td><th>RSI14</th><td>{{ "{:.2f}".format(analysis.indicators.rsi14 or 0) }}</td></tr>
+        <tr><th>MACD</th><td>{{ "{:.2f}".format(analysis.indicators.macd or 0) }}</td><th>ATR14</th><td>{{ "{:.2f}".format(analysis.indicators.atr14 or 0) }}</td></tr>
+        <tr><th>거래량 비율</th><td>{{ "{:.2f}".format(analysis.indicators.volume_ratio or 0) }}</td><th>20일 고점 대비</th><td>{{ "{:.2f}%".format(analysis.indicators.drawdown_from_20d_high or 0) }}</td></tr>
+        <tr><th>MA5-MA20 간격</th><td>{{ "{:.2f}%".format(analysis.indicators.ma5_gap_to_ma20 or 0) }}</td><th>MA5 돌파 수</th><td>{{ analysis.indicators.ma5_cross_count or 0 }}</td></tr>
+        <tr><th>ADX14</th><td>{{ "{:.2f}".format(analysis.indicators.adx14 or 0) }}</td><th>CMF20</th><td>{{ "{:.2f}".format(analysis.indicators.cmf20 or 0) }}</td></tr>
+        <tr><th>Donchian 20 상단</th><td>{{ "{:,.0f}".format(analysis.indicators.donchian_upper_20 or 0) }}</td><th>Supertrend</th><td>{{ analysis.indicators.supertrend_10_3_direction or 0 }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="panel">
+    <h2>최근 캔들</h2>
+    <table>
+      <thead><tr><th>일자</th><th>종가</th><th>거래량</th></tr></thead>
+      <tbody>
+      {% for candle in analysis.recent_candles|reverse %}
+        <tr><td>{{ candle.date }}</td><td>{{ "{:,.0f}".format(candle.close) }}</td><td>{{ "{:,.0f}".format(candle.volume) }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

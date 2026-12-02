@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}백테스트{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">백테스트</p>
+      <h1>조건별 성과 검증</h1>
+    </div>
+  </div>
+  <form class="filter-grid" method="get" action="/backtest">
+    <input type="hidden" name="run" value="true">
+    <label>종목<input name="symbol" value="{{ symbol }}"></label>
+    <label>전략
+      <select name="strategy">
+        {% for key, label in condition_labels.items() %}
+        <option value="{{ key }}" {{ "selected" if strategy == key else "" }}>{{ label }}</option>
+        {% endfor %}
+        <option value="breakdown" {{ "selected" if strategy == "breakdown" else "" }}>이탈</option>
+      </select>
+    </label>
+    <label>보유 기간<input type="number" min="1" max="60" name="hold_days" value="{{ hold_days }}"></label>
+    <button type="submit">실행</button>
+  </form>
+</section>
+
+{% if data_unavailable %}
+<section class="panel empty-state">
+  <h2>실제 데이터를 불러올 수 없습니다.</h2>
+  <p>Toss API 연결 상태를 확인해주세요.</p>
+</section>
+{% endif %}
+
+{% if result %}
+<section class="metric-grid">
+  <article class="metric"><span>총 거래 수</span><strong>{{ result.total_trades }}</strong></article>
+  <article class="metric"><span>승률</span><strong>{{ "{:.0%}".format(result.win_rate) }}</strong></article>
+  <article class="metric"><span>평균 수익률</span><strong>{{ "{:.2%}".format(result.average_return) }}</strong></article>
+  <article class="metric"><span>누적 수익률</span><strong>{{ "{:.2%}".format(result.cumulative_return) }}</strong></article>
+  <article class="metric"><span>MDD</span><strong>{{ "{:.2%}".format(result.mdd) }}</strong></article>
+  <article class="metric"><span>손익비</span><strong>{{ result.payoff_ratio }}</strong></article>
+</section>
+<section class="table-panel">
+  <table>
+    <thead><tr><th>진입일</th><th>청산일</th><th>진입가</th><th>청산가</th><th>결과</th><th>보유일</th><th>점수</th></tr></thead>
+    <tbody>
+    {% for trade in result.trades %}
+      <tr>
+        <td>{{ trade.entry_date }}</td>
+        <td>{{ trade.exit_date }}</td>
+        <td>{{ "{:,.0f}".format(trade.entry_price) }}</td>
+        <td>{{ "{:,.0f}".format(trade.exit_price) }}</td>
+        <td>{{ "{:.2%}".format(trade.return) }}</td>
+        <td>{{ trade.holding_days }}</td>
+        <td>{{ trade.score }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}

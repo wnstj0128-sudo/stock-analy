@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Stock AI Analyzer{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/style.css') }}">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/">Stock AI Analyzer</a>
+      <nav class="nav">
+        <a class="{{ 'active' if active == 'dashboard' else '' }}" href="/">대시보드</a>
+        <a class="{{ 'active' if active == 'realtime' else '' }}" href="/realtime">모니터링</a>
+        <a class="{{ 'active' if active == 'screener' else '' }}" href="/screener">조건검색</a>
+        <a class="{{ 'active' if active == 'backtest' else '' }}" href="/backtest">백테스트</a>
+      </nav>
+    </header>
+    <main>
+      <section class="notice">투자 추천이 아닌 분석 참고용입니다. 모든 신호는 확률 기반 참고 정보이며 실제 투자 판단과 책임은 사용자에게 있습니다.</section>
+      {% block content %}{% endblock %}
+    </main>
+    <script src="{{ url_for('static', path='/app.js') }}"></script>
+  </body>
+</html>
